@@ -29,3 +29,9 @@ cd frontend && npm run build && npm run lint
 
 - **API site:** install the .NET 10 Hosting Bundle, `dotnet publish -c Release`, and point the site at the output. Set `ConnectionStrings__Default`, `Cors__Origins__0` (the frontend URL) and the `Seed__SuperAdmin__*` values as environment variables on the app pool. The site needs an HTTPS binding.
 - **Frontend site:** run `VITE_API_URL=https://<api-site> npm run build`, copy `frontend/dist`, and add a URL Rewrite rule that sends unknown paths to `/index.html`.
+
+## Live: one domain, API in /API (rid3170-dlts.rotaryindia.org)
+- Frontend build: `cd frontend && npm run build` (uses `.env.production`: `VITE_API_URL=/API`). Upload `dist/` to the site root with a `web.config` holding the SPA rewrite (URL Rewrite module) that skips `/API`.
+- API: `dotnet publish backend/LuckyDraw.Api -c Release -r win-x64 --self-contained false -o <site>/API`, then convert the `API` folder to an IIS application (No Managed Code, Load User Profile = True).
+- `API/appsettings.Production.json` on the server holds the connection string and the first-start accounts:
+  `Seed:SuperAdmin`, `Seed:District` (Code, Name), `Seed:Event:Name`, `Seed:DistrictAdmin` (Email, Password). Never commit it.

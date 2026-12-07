@@ -7,3 +7,4 @@ dist/
 .webcheck/
 .playwright-cli/
 *.log
+deploy/
