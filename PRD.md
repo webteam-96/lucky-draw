@@ -185,13 +185,13 @@ AuditLog(id, actor_id, action, entity, entity_id, details_json, at)
 
 ---
 
-## 9. Stack (decided: IIS + .NET)
+## 9. Stack (decided: IIS + .NET, frontend and backend separate)
 
-- **Backend:** ASP.NET Core **.NET 8** Web API (Controllers → Services → EF Core). **ClosedXML** reads `.xlsx`, **CsvHelper** reads `.csv`. Identity with cookie auth.
-- **Frontend:** React 18 + TypeScript + Vite, Tailwind, TanStack Query/Router, GSAP for the draw, canvas-confetti, Howler.js. The build output is served from the API's `wwwroot`, so it is **one IIS site and one app pool** with no CORS.
-- **DB:** **SQL Server** (Express is fine for this size) on the same Windows server.
-- **Realtime (live link):** SignalR. Requires the **IIS WebSocket Protocol** feature to be enabled on the server.
-- **Hosting:** IIS on Windows Server with the **.NET 8 Hosting Bundle** installed, published with `dotnet publish` (in-process hosting), and HTTPS on the site binding. The upload limit is raised in `web.config` (`maxAllowedContentLength` = 10 MB).
+- **Backend (`backend/`):** ASP.NET Core **.NET 10 (LTS, supported to Nov 2028)**. .NET 8 left support on 10 Nov 2026, so it isn't used. Controllers → EF Core 10 → **SQL Server**, ASP.NET Core Identity with an httpOnly cookie. **ClosedXML** reads `.xlsx` and **CsvHelper** reads `.csv` (M3).
+- **Frontend (`frontend/`):** React 19 + TypeScript + Vite, Tailwind v4, TanStack Query, React Router. GSAP, canvas-confetti and Howler.js arrive with the draw screen (M5).
+- **Deployment:** **two IIS sites**, e.g. `luckydraw.<domain>` (static `dist/` + URL Rewrite fallback to `index.html`) and `api.luckydraw.<domain>` (the .NET API, **.NET 10 Hosting Bundle**, in-process). Both share a registrable domain, so the `SameSite=Lax` auth cookie works. The API's CORS allows only the frontend origin (`Cors:Origins`). The frontend is built with `VITE_API_URL=https://api.luckydraw.<domain>`.
+- **Realtime (live link, M7):** SignalR, which needs the **IIS WebSocket Protocol** feature.
+- The upload limit is raised in the API's `web.config` (`maxAllowedContentLength` = 10 MB) in M3.
 
 ---
 

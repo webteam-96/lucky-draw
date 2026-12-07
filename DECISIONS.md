@@ -1,0 +1,7 @@
+- 2026-12-07 — Hosting: IIS + ASP.NET Core (user). **.NET 10 LTS, not .NET 8**: .NET 8 support ended 10 Nov 2026.
+- 2026-12-07 — Frontend and backend are separate projects and separate IIS sites (user). Cookie auth with SameSite=Lax works because both share a registrable domain; CORS is limited to the frontend origin. Rejected JWT in localStorage (XSS exposure).
+- 2026-12-07 — Draw screen shows ID + Name only; no repeat winners; auto IDs; spouses not separate; refunded and same name+mobile duplicates excluded (user).
+- 2026-12-07 — Removed Microsoft.AspNetCore.OpenApi: its Microsoft.OpenApi 2.0.0 dependency has a high-severity advisory (GHSA-v5pm-xwqc-g5wc), and nothing uses it.
+- 2026-12-07 — `GET /api/auth/me` returns 204 when signed out (not 401), so signed-out page loads don't log console errors.
+- 2026-12-07 — React Router instead of TanStack Router: only a few routes; simpler.
+- 2026-12-07 — Design: raffle-ticket motif (stub + perforation + notches), Rotary royal/gold, Big Shoulders Display + Atkinson Hyperlegible, fonts self-hosted for venue Wi-Fi.

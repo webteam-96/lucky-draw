@@ -1,0 +1,61 @@
+@import '@fontsource/big-shoulders-display/700';
+@import '@fontsource/big-shoulders-display/900';
+@import '@fontsource/atkinson-hyperlegible/400';
+@import '@fontsource/atkinson-hyperlegible/700';
+@import 'tailwindcss';
+
+@theme {
+  --color-royal: #17458f;
+  --color-navy: #0e2a5c;
+  --color-gold: #f7a81b;
+  --color-gold-deep: #d98e0b;
+  --color-ink: #13203a;
+  --color-mist: #e8edf5;
+  --font-display: 'Big Shoulders Display', 'Arial Narrow', sans-serif;
+  --font-body: 'Atkinson Hyperlegible', system-ui, sans-serif;
+}
+
+html { font-family: var(--font-body); color: var(--color-ink); background: var(--color-mist); }
+body { margin: 0; }
+
+/* A raffle ticket: two parts joined by a perforation, with round notches punched
+   where the perforation meets each edge. --notch is the colour behind the ticket. */
+.ticket { position: relative; display: grid; }
+.ticket > .perf { position: relative; border-color: color-mix(in srgb, var(--color-ink) 35%, transparent); border-style: dashed; }
+.ticket > .perf::before,
+.ticket > .perf::after {
+  content: ''; position: absolute; width: 22px; height: 22px; border-radius: 50%;
+  background: var(--notch, var(--color-mist));
+}
+/* Wide: stub on the left, vertical perforation. */
+@media (min-width: 640px) {
+  .ticket { grid-template-columns: auto 1fr; }
+  .ticket > .perf { border-width: 0 2px 0 0; }
+  .ticket > .perf::before { top: -11px; right: -12px; }
+  .ticket > .perf::after { bottom: -11px; right: -12px; }
+}
+/* Narrow: stub on top, horizontal perforation. */
+@media (max-width: 639.98px) {
+  .ticket > .perf { border-width: 0 0 2px 0; }
+  .ticket > .perf::before { left: -11px; bottom: -12px; }
+  .ticket > .perf::after { right: -11px; bottom: -12px; }
+}
+
+/* The one orchestrated moment: the ticket is handed over when the sign-in page opens. */
+@keyframes hand-over {
+  from { opacity: 0; transform: translateY(28px) rotate(-3deg); }
+  to { opacity: 1; transform: none; }
+}
+.hand-over { animation: hand-over 600ms cubic-bezier(.2, .8, .2, 1) both; }
+@media (prefers-reduced-motion: reduce) { .hand-over { animation: none; } }
+
+@utility btn-gold {
+  display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+  min-height: 48px; padding: 0 1.5rem; border-radius: 10px;
+  background: var(--color-gold); color: var(--color-ink);
+  font-weight: 700; font-size: 1.05rem; cursor: pointer;
+  transition: background-color 150ms;
+  &:hover { background: var(--color-gold-deep); }
+  &:focus-visible { outline: 3px solid white; outline-offset: 3px; }
+  &:disabled { opacity: .6; cursor: progress; }
+}

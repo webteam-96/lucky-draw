@@ -30,13 +30,15 @@ public class AuthController(SignInManager<AppUser> signIn, UserManager<AppUser> 
         return Ok(await ToMe(user));
     }
 
+    /// 200 with the user, or 204 when signed out. Being signed out is a normal answer here,
+    /// not an error, so the browser console stays clean on every signed-out page load.
     [HttpGet("me")]
-    [Authorize]
+    [AllowAnonymous]
     public async Task<IActionResult> Me()
     {
         // ponytail: cookie stays valid until expiry after a user is deactivated; add SecurityStamp validation when user CRUD lands (M2).
-        var user = await users.GetUserAsync(User);
-        return user is null || !user.Active ? Unauthorized() : Ok(await ToMe(user));
+        var user = User.Identity?.IsAuthenticated == true ? await users.GetUserAsync(User) : null;
+        return user is null || !user.Active ? NoContent() : Ok(await ToMe(user));
     }
 
     [HttpPost("logout")]

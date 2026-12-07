@@ -31,10 +31,10 @@ public class AuthTests(ApiFactory f) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task Me_anonymous_is_401()
+    public async Task Me_anonymous_is_204_not_an_error()
     {
         var r = await f.NewClient().GetAsync("/api/auth/me");
-        Assert.Equal(HttpStatusCode.Unauthorized, r.StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, r.StatusCode);
     }
 
     [Fact]
@@ -51,10 +51,10 @@ public class AuthTests(ApiFactory f) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task Logout_then_me_is_401()
+    public async Task Logout_then_me_is_signed_out()
     {
         var c = await f.LoginAs(ApiFactory.SuperEmail, ApiFactory.SuperPassword);
         Assert.Equal(HttpStatusCode.NoContent, (await c.PostAsync("/api/auth/logout", null)).StatusCode);
-        Assert.Equal(HttpStatusCode.Unauthorized, (await c.GetAsync("/api/auth/me")).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await c.GetAsync("/api/auth/me")).StatusCode);
     }
 }
