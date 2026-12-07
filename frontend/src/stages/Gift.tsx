@@ -1,5 +1,4 @@
 import { forwardRef, useImperativeHandle, useRef, useState } from 'react'
-import type { Entry } from '../api'
 import { pop, rustle } from '../sound'
 import { pick, type StageHandle, type StageProps } from './types'
 
@@ -18,7 +17,7 @@ const CAPTION: Record<Step, string> = {
 
 const ease = 'cubic-bezier(.45,0,.2,1)'
 // Capitals are wider, so a long all-caps name gets the smaller size too.
-const isLong = (n: string) => n.length > 40 || (n.length > 24 && n === n.toUpperCase())
+const isLong = (n: string) => n.length > 28 || (n.length > 24 && n === n.toUpperCase())
 // Where the lid comes to rest on the sand, in box widths. Same numbers as `.gift-lid` in index.css.
 const LID_OFF = { x: -0.8, y: 0.36, deg: -9 }
 
@@ -29,7 +28,9 @@ function Finger({ x, top, len, w, tilt }: { x: number; top: number; len: number;
   const r = (w * 0.86) / 2
   return (
     <>
-      <path d={`M${x - w / 2},${top} C${x - w / 2},${top + len * 0.5} ${tx - r},${tip - r * 2} ${tx - r},${tip - r} A${r},${r} 0 0 0 ${tx + r},${tip - r} C${tx + r},${tip - r * 2} ${x + w / 2},${top + len * 0.5} ${x + w / 2},${top} Z`} fill="url(#gw-skin)" />
+      <path d={`M${x - w / 2},${top} C${x - w / 2},${top + len * 0.5} ${tx - r},${tip - r * 2} ${tx - r},${tip - r} A${r},${r} 0 0 0 ${tx + r},${tip - r} C${tx + r},${tip - r * 2} ${x + w / 2},${top + len * 0.5} ${x + w / 2},${top} Z`} fill="url(#gw-skin)" stroke="#7a4529" strokeOpacity=".45" strokeWidth="1.3" />
+      <path d={`M${x - w * 0.08},${top + 4} Q${x + tilt * 0.4},${top + len * 0.5} ${tx - r * 0.2},${tip - r * 2.3}`} stroke="#ffe2cc" strokeOpacity=".35" strokeWidth={w * 0.3} strokeLinecap="round" fill="none" filter="url(#gw-soft)" />
+      <path d={`M${tx + r * 0.75},${top + len * 0.2} Q${x + w * 0.42},${top + len * 0.6} ${tx + r * 0.7},${tip - r * 1.6}`} stroke="#5e331d" strokeOpacity=".25" strokeWidth={w * 0.16} strokeLinecap="round" fill="none" filter="url(#gw-soft)" />
       <ellipse cx={tx} cy={tip - r * 1.05} rx={r * 0.62} ry={r * 0.9} fill="#e7b59a" />
       <ellipse cx={tx - r * 0.18} cy={tip - r * 1.3} rx={r * 0.2} ry={r * 0.36} fill="#fff" opacity=".35" />
       <path d={`M${x + tilt * 0.45 - r * 0.55},${top + len * 0.42} q${r * 0.55},${r * 0.35} ${r * 1.1},0`} stroke="#7d4a30" strokeWidth="1.6" fill="none" opacity=".45" strokeLinecap="round" />
@@ -47,10 +48,13 @@ function Hand() {
       <Finger x={118} top={132} len={108} w={25} tilt={-3} />
       <Finger x={141} top={126} len={84} w={21} tilt={-7} />
       {/* thumb, out to the side and curled in */}
-      <path d="M58,58 C34,78 20,118 24,164 C26,184 44,190 51,176 C56,158 52,128 70,98 Z" fill="url(#gw-skin)" />
+      <path d="M58,58 C34,78 20,118 24,164 C26,184 44,190 51,176 C56,158 52,128 70,98 Z" fill="url(#gw-skin)" stroke="#7a4529" strokeOpacity=".45" strokeWidth="1.3" />
+      <path d="M48,86 C36,110 32,138 36,160" stroke="#ffe2cc" strokeOpacity=".3" strokeWidth="7" strokeLinecap="round" fill="none" filter="url(#gw-soft)" />
       <ellipse cx="35" cy="170" rx="8" ry="11" fill="#e7b59a" transform="rotate(12 35 170)" />
       {/* back of the hand */}
       <path d="M62,0 H138 C140,40 150,84 154,130 C155,146 147,152 138,150 H62 C52,150 45,144 47,130 C51,88 60,40 62,0 Z" fill="url(#gw-skin)" />
+      <ellipse cx="98" cy="78" rx="30" ry="48" fill="#ffe2cc" opacity=".22" filter="url(#gw-soft)" />
+      <path d="M150,40 C154,84 156,112 154,132" stroke="#5e331d" strokeOpacity=".3" strokeWidth="10" strokeLinecap="round" fill="none" filter="url(#gw-soft)" />
       <g stroke="#7d4a30" strokeWidth="2" opacity=".16" fill="none" strokeLinecap="round">
         <path d="M80,20 C76,70 70,100 66,126" />
         <path d="M98,20 C96,70 93,100 92,128" />
@@ -66,16 +70,16 @@ function Hand() {
 
 /**
  * Gift box on the event backdrop: the box shakes, the lid pops off, a hand rummages inside
- * and pulls out the winner's brass name plate. The box is one 300×260 drawing split into
+ * and pulls out the winner's card. The box is one 300×260 drawing split into
  * layers (inside, front, lid) so the hand can go between them.
  */
 export const Gift = forwardRef<StageHandle, StageProps>(function Gift({ winner, absent }, ref) {
   const [step, setStep] = useState<Step>('idle')
-  const [peek, setPeek] = useState<{ e: Entry; left: boolean } | null>(null)
   const [shown, setShown] = useState<{ displayId: string; name: string } | null>(null)
   const box = useRef<HTMLDivElement>(null)
   const lid = useRef<SVGSVGElement>(null)
   const hand = useRef<HTMLDivElement>(null)
+  const fountain = useRef<HTMLDivElement>(null)
   const held = useRef<HTMLDivElement>(null)
   const plate = useRef<HTMLDivElement>(null)
   const plateInner = useRef<HTMLDivElement>(null)
@@ -128,14 +132,32 @@ export const Gift = forwardRef<StageHandle, StageProps>(function Gift({ winner, 
 
       // The hand comes down into the box.
       setStep('reach')
-      await hand.current!.animate([{ translate: '0 -120vh' }, { translate: '0 0' }], { duration: 1000, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'forwards' }).finished
+      await hand.current!.animate([{ translate: `0 ${x(-0.9)}`, opacity: 0 }, { translate: '0 0', opacity: 1 }], { duration: 900, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'forwards' }).finished
 
-      // Rummage: the hand moves about while plates with real names bob up either side of the arm.
+      // Rummage: the hand shuffles while cards with real names fly up out of the box, spin and fall around it.
       setStep('rummage')
+      const fly = (name: string) => {
+        const el = document.createElement('div')
+        el.className = 'gift-fly'
+        el.textContent = name
+        fountain.current!.appendChild(el)
+        const side = Math.random() < 0.5 ? -1 : 1
+        const dx = side * bw * (0.45 + Math.random() * 1.1)
+        const up = bw * (0.7 + Math.random() * 0.6)
+        const rot = side * (120 + Math.random() * 300)
+        el.animate(
+          [
+            { transform: 'translate(-50%, 0) scale(.5) rotate(0deg)', opacity: 1, easing: 'cubic-bezier(.2,.7,.4,1)' },
+            { transform: `translate(calc(-50% + ${dx * 0.55}px), ${-up}px) scale(1) rotate(${rot * 0.5}deg)`, opacity: 1, offset: 0.45, easing: 'cubic-bezier(.5,0,.8,.6)' },
+            { transform: `translate(calc(-50% + ${dx}px), ${bw * 0.4}px) scale(.9) rotate(${rot}deg)`, opacity: 0 },
+          ],
+          { duration: 1400 },
+        ).finished.then(() => el.remove())
+      }
       const names = window.setInterval(() => {
-        setPeek(others.length ? { e: pick(others), left: Math.random() < 0.5 } : null)
+        if (others.length) fly(pick(others).name)
         onTick()
-      }, 150)
+      }, 140)
       const rustles = window.setInterval(() => sfx(rustle), 300)
       await Promise.all([
         hand.current!.animate(
@@ -153,14 +175,13 @@ export const Gift = forwardRef<StageHandle, StageProps>(function Gift({ winner, 
       ])
       clearInterval(names)
       clearInterval(rustles)
-      setPeek(null)
 
-      // Grab one plate and pull it out, slowly.
+      // Grab one card and pull it out, slowly.
       setStep('pull')
       held.current!.style.opacity = '1'
       await hand.current!.animate([{ translate: `0 ${x(0.07)}` }, { translate: `0 ${x(-0.75)}` }], { duration: 1500, easing: ease, fill: 'forwards' }).finished
 
-      // Hand-off: the small plate flies to the centre, growing into the name plate, and flips over.
+      // Hand-off: the small card flies to the centre, growing into the name plate, and flips over.
       const from = held.current!.getBoundingClientRect()
       const to = plate.current!.getBoundingClientRect()
       held.current!.style.opacity = '0'
@@ -173,7 +194,7 @@ export const Gift = forwardRef<StageHandle, StageProps>(function Gift({ winner, 
           { duration: 950, easing: 'cubic-bezier(.2,.9,.25,1)' },
         ).finished,
         plateInner.current!.animate([{ rotate: 'y 180deg' }, { rotate: 'y 180deg', offset: 0.35 }, { rotate: 'y 0deg' }], { duration: 950, easing: ease }).finished,
-        hand.current!.animate([{ translate: `0 ${x(-0.75)}` }, { translate: '0 -120vh' }], { duration: 800, easing: 'ease-in', fill: 'forwards' }).finished,
+        hand.current!.animate([{ translate: `0 ${x(-0.75)}`, opacity: 1 }, { translate: `0 ${x(-1.3)}`, opacity: 0 }], { duration: 600, easing: 'ease-in', fill: 'forwards' }).finished,
       ])
       setStep('landed')
       clear(hand.current!)
@@ -202,6 +223,7 @@ export const Gift = forwardRef<StageHandle, StageProps>(function Gift({ winner, 
             <stop offset=".6" stopColor="#f4ab1f" />
             <stop offset="1" stopColor="#b06f04" />
           </linearGradient>
+          <filter id="gw-soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.5" /></filter>
           <linearGradient id="gw-skin" x1="40" x2="160" gradientUnits="userSpaceOnUse">
             <stop offset="0" stopColor="#9c5f40" />
             <stop offset=".35" stopColor="#c98a66" />
@@ -223,14 +245,12 @@ export const Gift = forwardRef<StageHandle, StageProps>(function Gift({ winner, 
           <polygon points="30,110 90,70 98,98 40,124" fill="#0d2656" />
         </svg>
         <div className="gift-glow" />
-        <div className={`gift-peek ${peek ? 'on' : ''} ${peek?.left ? 'left' : ''}`} aria-hidden="true">
-          <span>{peek?.e.name}</span>
-        </div>
         <div ref={hand} className="gift-hand" aria-hidden="true">
           <div className="gift-sleeve"><i /></div>
           <div ref={held} className="gift-held"><span>?</span></div>
           <Hand />
         </div>
+        <div ref={fountain} className="gift-fountain" aria-hidden="true" />
         {/* front and right side of the box, with the ribbon running down both */}
         <svg viewBox="0 0 300 260" className="gift-layer gift-front" aria-hidden="true">
           <rect x="30" y="110" width="180" height="140" fill="#1b4c9c" />
@@ -269,16 +289,20 @@ export const Gift = forwardRef<StageHandle, StageProps>(function Gift({ winner, 
         </svg>
       </div>
 
-      {/* The brass name plate. Its back shows first, then it flips to the winner. */}
+      {/* The winner card. Its back shows first, then it flips to the winner. */}
       <div ref={plate} className="gift-plate" aria-hidden={!landed}>
         <div ref={plateInner} className="gift-plate-inner">
           <div className="gift-plate-face gift-plate-front">
-            <span className="gift-plate-congrats">Congratulations</span>
-            <span className="gift-plate-id">{plateText?.displayId}</span>
-            <span data-long={isLong(plateText?.name ?? '') || undefined} className="gift-plate-name">{plateText?.name}</span>
+            <div className="gift-plate-idbox">
+              <span className="gift-plate-label">Lucky number</span>
+              <span className="gift-plate-id">{plateText?.displayId}</span>
+            </div>
+            <div className="gift-plate-text">
+              <span className="gift-plate-label">Congratulations, our winner</span>
+              <span data-long={isLong(plateText?.name ?? '') || undefined} className="gift-plate-name">{plateText?.name}</span>
+            </div>
           </div>
           <div className="gift-plate-face gift-plate-back"><span>?</span></div>
-          <i className="gift-screw" /><i className="gift-screw" /><i className="gift-screw" /><i className="gift-screw" />
         </div>
       </div>
     </div>
