@@ -10,8 +10,11 @@
 
 - [x] Draw screen redesign: Spotlight + Board styles. Verified at 1920/1366/390: 60 fps (Spotlight) / 59 fps (Board), no sideways scroll, 0 console errors, all 1,403 remaining names fit in full in both styles
 
+- [x] Gift box style on the event banner. Verified at 1920 and 390: 60 fps, 0 console errors, no sideways scroll, all remaining names fit the brass plate at 1920/1366/390
+
 ## Next
-- User picks Spotlight or Board → delete the other
+- User picks a style (Gift box / Spotlight / Board) → delete the others
+- Per-event backdrop upload (the UZVADD banner is hard-wired in the Gift box style)
 - M2 Users + district assignment CRUD (Super Admin); deactivation with SecurityStamp
 - Prizes (named, quantity), batch draws, Void (Super Admin), CSV import, exports, live link (SignalR)
 

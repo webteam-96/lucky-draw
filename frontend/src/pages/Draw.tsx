@@ -5,11 +5,13 @@ import { Link, useParams } from 'react-router'
 import { api, type Winner } from '../api'
 import { clack, fanfare, tick, unlockAudio } from '../sound'
 import { Board } from '../stages/Board'
+import { Gift } from '../stages/Gift'
 import { Spotlight } from '../stages/Spotlight'
 import type { Phase, StageHandle } from '../stages/types'
 
-type Style = 'spotlight' | 'board'
+type Style = 'gift' | 'spotlight' | 'board'
 const STYLES: { id: Style; label: string }[] = [
+  { id: 'gift', label: 'Gift box' },
   { id: 'spotlight', label: 'Spotlight' },
   { id: 'board', label: 'Board' },
 ]
@@ -29,7 +31,7 @@ export default function Draw() {
   const pool = useQuery({ queryKey: ['pool', eventId], queryFn: () => api.pool(eventId) })
   const winners = useQuery({ queryKey: ['winners', eventId], queryFn: () => api.winners(eventId) })
 
-  const [style, setStyle] = useState<Style>(() => (localStorage.getItem('ld.style') as Style) || 'spotlight')
+  const [style, setStyle] = useState<Style>(() => (localStorage.getItem('ld.style') as Style) || 'gift')
   const [phase, setPhase] = useState<Phase>('idle')
   const [winner, setWinner] = useState<Winner | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -62,6 +64,7 @@ export default function Draw() {
     const sound = style === 'board' ? clack : tick
     await stage.current.run(w, pool.data.filter((p) => p.displayId !== w.displayId), {
       reduced,
+      muted,
       onTick: () => !muted && sound(),
     })
 
@@ -111,7 +114,7 @@ export default function Draw() {
   const remaining = ev?.remaining ?? 0
   const everyoneDrawn = !!ev && remaining === 0 && phase !== 'spinning'
   const isAbsent = !!winner && (absent.isSuccess || winners.data?.find((r) => r.drawId === winner.drawId)?.status === 'Absent')
-  const Stage = style === 'board' ? Board : Spotlight
+  const Stage = style === 'board' ? Board : style === 'spotlight' ? Spotlight : Gift
   const ghost =
     'inline-flex h-10 cursor-pointer items-center rounded-full px-4 text-sm font-bold text-white/80 ring-1 ring-white/20 hover:text-white hover:ring-white/60 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-gold'
 

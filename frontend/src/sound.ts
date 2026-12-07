@@ -47,3 +47,27 @@ export function clack() {
   src.connect(band).connect(g).connect(c.destination)
   src.start()
 }
+
+/** Lid popping off. */
+export function pop() {
+  tone(220, 0, 0.12, 'sine', 0.35)
+  tone(660, 0.02, 0.18, 'triangle', 0.15)
+}
+
+/** Hand rummaging through cards: a soft papery rustle. */
+export function rustle() {
+  const c = ac()
+  const len = Math.floor(c.sampleRate * 0.18)
+  const buf = c.createBuffer(1, len, c.sampleRate)
+  const data = buf.getChannelData(0)
+  for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.sin((Math.PI * i) / len) * 0.6
+  const src = c.createBufferSource()
+  const hp = c.createBiquadFilter()
+  const g = c.createGain()
+  src.buffer = buf
+  hp.type = 'highpass'
+  hp.frequency.value = 3000
+  g.gain.value = 0.25
+  src.connect(hp).connect(g).connect(c.destination)
+  src.start()
+}
