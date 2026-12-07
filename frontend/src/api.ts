@@ -9,6 +9,12 @@ export class ApiError extends Error {
 export type Role = 'SuperAdmin' | 'DistrictAdmin'
 export type Me = { id: number; name: string; email: string; role: Role }
 export type District = { id: number; code: string; name: string }
+export type EventInfo = { id: number; districtId: number; districtCode: string; name: string; participants: number; remaining: number }
+export type Entry = { displayId: string; name: string }
+export type ImportSkip = { row: number; name: string; reason: string }
+export type ImportResult = { rowsRead: number; entries: number; sample: Entry[]; skipped: ImportSkip[]; saved: boolean }
+export type Winner = { drawId: number; displayId: string; name: string; poolSize: number }
+export type WinnerRow = { drawId: number; displayId: string; name: string; status: 'Confirmed' | 'Absent'; at: string }
 
 const BASE = import.meta.env.VITE_API_URL ?? ''
 
@@ -18,7 +24,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     res = await fetch(BASE + path, {
       ...init,
       credentials: 'include',
-      headers: { 'Content-Type': 'application/json', ...init?.headers },
+      headers: typeof init?.body === 'string' ? { 'Content-Type': 'application/json' } : undefined,
     })
   } catch {
     throw new ApiError(0, "Can't reach the server. Check the internet connection and try again.")
@@ -40,6 +46,19 @@ export const api = {
     request<Me>('/api/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) }),
   logout: () => request<void>('/api/auth/logout', { method: 'POST' }),
   districts: () => request<District[]>('/api/districts'),
+  events: (districtId: number) => request<EventInfo[]>(`/api/districts/${districtId}/events`),
+  event: (id: number) => request<EventInfo>(`/api/events/${id}`),
+  createEvent: (districtId: number, name: string) =>
+    request<EventInfo>('/api/events', { method: 'POST', body: JSON.stringify({ districtId, name }) }),
+  importFile: (eventId: number, file: File, dryRun: boolean) => {
+    const body = new FormData()
+    body.append('file', file)
+    return request<ImportResult>(`/api/events/${eventId}/participants?dryRun=${dryRun}`, { method: 'POST', body })
+  },
+  pool: (eventId: number) => request<Entry[]>(`/api/events/${eventId}/pool`),
+  winners: (eventId: number) => request<WinnerRow[]>(`/api/events/${eventId}/winners`),
+  spin: (eventId: number) => request<Winner>(`/api/events/${eventId}/draws`, { method: 'POST' }),
+  markAbsent: (drawId: number) => request<void>(`/api/draws/${drawId}/absent`, { method: 'POST' }),
 }
 
 export const roleLabel: Record<Role, string> = {

@@ -59,3 +59,41 @@ body { margin: 0; }
   &:focus-visible { outline: 3px solid white; outline-offset: 3px; }
   &:disabled { opacity: .6; cursor: progress; }
 }
+
+/* ---------- Draw stage ---------- */
+.stage {
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 0%, rgb(255 255 255 / .16), transparent 70%),
+    radial-gradient(ellipse at 50% 120%, #0b1f45, transparent 60%),
+    var(--color-royal);
+}
+.reel-window {
+  --row: clamp(84px, 13.5vh, 156px);
+  /* Sized by height (projector) and width (phone), whichever is tighter. */
+  --id-size: clamp(1.9rem, min(7.5vh, 8.5vw), 6.5rem);
+  --name-size: clamp(1.15rem, min(4.6vh, 5.2vw), 4rem);
+  box-shadow: 0 40px 80px -30px rgb(0 0 0 / .6);
+}
+/* Very long names step down a size so the full name still fits in two lines. */
+.reel-name[data-long] { font-size: calc(var(--name-size) * .72); }
+/* Rows above and below the centre fade out, so the eye stays on the middle line. */
+.reel-mask { mask-image: linear-gradient(transparent, #000 28%, #000 72%, transparent); }
+/* The ticket's perforation between the ID stub and the name, with punched notches. */
+.reel-perf { position: absolute; inset-block: 0; left: 30%; border-left: 3px dashed rgb(19 32 58 / .35); }
+.reel-perf::before, .reel-perf::after {
+  content: ''; position: absolute; left: -15px; width: 28px; height: 28px; border-radius: 50%; background: var(--color-royal);
+}
+.reel-perf::before { top: -14px; }
+.reel-perf::after { bottom: -14px; }
+/* Thin rules marking the winning line. */
+.reel-centre {
+  position: absolute; inset-inline: 0; top: var(--row); height: var(--row); pointer-events: none;
+  border-block: 2px solid rgb(19 32 58 / .22);
+}
+@keyframes lock-in {
+  0% { transform: scale(1); box-shadow: 0 40px 80px -30px rgb(0 0 0 / .6), 0 0 0 0 rgb(247 168 27 / .9); }
+  35% { transform: scale(1.045); box-shadow: 0 40px 80px -30px rgb(0 0 0 / .6), 0 0 0 26px rgb(247 168 27 / .35); }
+  100% { transform: scale(1); box-shadow: 0 40px 80px -30px rgb(0 0 0 / .6), 0 0 90px 10px rgb(247 168 27 / .45); }
+}
+.reel-window.locked { animation: lock-in 900ms cubic-bezier(.2, .9, .3, 1.2) both; }
+@media (prefers-reduced-motion: reduce) { .reel-window.locked { animation: none; box-shadow: 0 0 90px 10px rgb(247 168 27 / .45); } }

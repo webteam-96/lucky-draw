@@ -5,3 +5,8 @@
 - 2026-12-07 — `GET /api/auth/me` returns 204 when signed out (not 401), so signed-out page loads don't log console errors.
 - 2026-12-07 — React Router instead of TanStack Router: only a few routes; simpler.
 - 2026-12-07 — Design: raffle-ticket motif (stub + perforation + notches), Rotary royal/gold, Big Shoulders Display + Atkinson Hyperlegible, fonts self-hosted for venue Wi-Fi.
+- 2026-12-07 — Pulled the draw slice forward (import + fair draw + reel) ahead of M2 because the user wanted to see the draw.
+- 2026-12-07 — A spin records the winner immediately (Confirmed); "Mark absent" only changes the status. Every spin stays in the audit trail, so re-spinning to get a preferred name is visible. "Never twice" is a filtered unique index on Draws(EventId, ParticipantId) where Status <> Void.
+- 2026-12-07 — Replacing the list is refused once any draw exists (simpler and safer than re-matching past winners).
+- 2026-12-07 — Reel: own rAF loop with ease-out-cubic, no GSAP. Sounds synthesised with Web Audio (no audio files to license or load). Confetti via canvas-confetti.
+- 2026-12-07 — Reel position in row units (calc with var(--row)) so a resize mid-event keeps the winner centred. Names wrap (2 lines, 3 on phones; names over 40 characters step down a size) — a winner's name is never cut off.

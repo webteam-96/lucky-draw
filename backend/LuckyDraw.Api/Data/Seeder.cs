@@ -39,6 +39,12 @@ public static class Seeder
                 db.Districts.Add(new District { Code = code, Name = name });
         await db.SaveChangesAsync();
 
+        if (!await db.Events.AnyAsync())
+        {
+            db.Events.Add(new Event { DistrictId = (await db.Districts.SingleAsync(d => d.Code == "3170")).Id, Name = "68th District Conference 2026-27" });
+            await db.SaveChangesAsync();
+        }
+
         var admin = await EnsureUser(users, DemoAdminEmail, demoPassword, "District 3170 Admin", Roles.DistrictAdmin);
         var d3170 = await db.Districts.SingleAsync(d => d.Code == "3170");
         if (!await db.UserDistricts.AnyAsync(x => x.UserId == admin.Id && x.DistrictId == d3170.Id))

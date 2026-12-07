@@ -6,7 +6,9 @@ import { ApiError } from './api'
 import { RequireAuth } from './auth'
 import './index.css'
 import Dashboard from './pages/Dashboard'
+import Draw from './pages/Draw'
 import Login from './pages/Login'
+import Upload from './pages/Upload'
 
 const queryClient = new QueryClient({
   // A session that expires mid-use (401 on any call) sends the user back to sign-in.
@@ -25,6 +27,8 @@ createRoot(document.getElementById('root')!).render(
         <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="/" element={<RequireAuth><Dashboard /></RequireAuth>} />
+          <Route path="/events/:id/upload" element={<RequireAuth><Upload /></RequireAuth>} />
+          <Route path="/events/:id/draw" element={<RequireAuth><Draw /></RequireAuth>} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>

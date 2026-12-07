@@ -9,6 +9,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
 {
     public DbSet<District> Districts => Set<District>();
     public DbSet<UserDistrict> UserDistricts => Set<UserDistrict>();
+    public DbSet<Event> Events => Set<Event>();
+    public DbSet<Participant> Participants => Set<Participant>();
+    public DbSet<Draw> Draws => Set<Draw>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -25,6 +28,28 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             e.HasKey(x => new { x.UserId, x.DistrictId });
             e.HasOne<AppUser>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<District>().WithMany().HasForeignKey(x => x.DistrictId).OnDelete(DeleteBehavior.Cascade);
+        });
+        b.Entity<Event>(e =>
+        {
+            e.Property(x => x.Name).HasMaxLength(200);
+            e.HasOne<District>().WithMany().HasForeignKey(x => x.DistrictId).OnDelete(DeleteBehavior.Restrict);
+        });
+        b.Entity<Participant>(e =>
+        {
+            e.Property(x => x.DisplayId).HasMaxLength(40);
+            e.Property(x => x.Name).HasMaxLength(200);
+            e.Property(x => x.MobileHash).HasMaxLength(64);
+            e.HasIndex(x => new { x.EventId, x.DisplayId }).IsUnique();
+            e.HasOne<Event>().WithMany().HasForeignKey(x => x.EventId).OnDelete(DeleteBehavior.Cascade);
+        });
+        b.Entity<Draw>(e =>
+        {
+            e.Property(x => x.PoolHash).HasMaxLength(64);
+            // The "never wins twice" rule, enforced by the database itself: a participant can hold
+            // at most one non-void draw per event, even if two spins race each other.
+            e.HasIndex(x => new { x.EventId, x.ParticipantId }).IsUnique().HasFilter("[Status] <> 2");
+            e.HasOne<Event>().WithMany().HasForeignKey(x => x.EventId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<Participant>().WithMany().HasForeignKey(x => x.ParticipantId).OnDelete(DeleteBehavior.Restrict);
         });
     }
 }
