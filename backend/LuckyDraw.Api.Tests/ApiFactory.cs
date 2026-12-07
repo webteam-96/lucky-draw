@@ -8,7 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace LuckyDraw.Api.Tests;
 
-/// Hosts the real API on a throwaway LocalDB database, dropped when the test class finishes.
+/// Hosts the real API on a throwaway MySQL database (local server, root, no password), dropped when the test class finishes.
 public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
     public const string SuperEmail = "super@test.local";
@@ -17,14 +17,14 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     public const string DemoPassword = "Demo#Pass123";
     public const string AllowedOrigin = "http://allowed.test";
 
-    private readonly string _db = $"LuckyDraw_Test_{Guid.NewGuid():N}";
+    private readonly string _db = $"luckydraw_test_{Guid.NewGuid():N}";
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
         builder.ConfigureAppConfiguration(c => c.AddInMemoryCollection(new Dictionary<string, string?>
         {
-            ["ConnectionStrings:Default"] = $@"Server=(localdb)\MSSQLLocalDB;Database={_db};Trusted_Connection=True;TrustServerCertificate=True",
+            ["ConnectionStrings:Default"] = $"Server=localhost;Port=3306;Database={_db};User=root;Password=;",
             ["Seed:SuperAdmin:Email"] = SuperEmail,
             ["Seed:SuperAdmin:Password"] = SuperPassword,
             ["Seed:SuperAdmin:Name"] = "Test Super",

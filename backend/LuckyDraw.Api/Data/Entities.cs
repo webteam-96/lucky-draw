@@ -60,4 +60,6 @@ public class Draw
     public string PoolHash { get; set; } = "";
     public DrawStatus Status { get; set; }
     public DateTime At { get; set; } = DateTime.UtcNow;
+    /// ParticipantId while the draw counts, NULL once voided. Computed by MySQL; backs the "never wins twice" index.
+    public int? ActiveParticipantId { get; private set; }
 }

@@ -47,7 +47,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             e.Property(x => x.PoolHash).HasMaxLength(64);
             // The "never wins twice" rule, enforced by the database itself: a participant can hold
             // at most one non-void draw per event, even if two spins race each other.
-            e.HasIndex(x => new { x.EventId, x.ParticipantId }).IsUnique().HasFilter("[Status] <> 2");
+            // MySQL has no filtered index, so a stored column is NULL for void draws (NULLs never clash in a unique index).
+            e.Property(x => x.ActiveParticipantId).HasComputedColumnSql("(case when `Status` <> 2 then `ParticipantId` end)", stored: true);
+            e.HasIndex(x => new { x.EventId, x.ActiveParticipantId }).IsUnique();
             e.HasOne<Event>().WithMany().HasForeignKey(x => x.EventId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne<Participant>().WithMany().HasForeignKey(x => x.ParticipantId).OnDelete(DeleteBehavior.Restrict);
         });

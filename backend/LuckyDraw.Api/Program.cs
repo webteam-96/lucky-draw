@@ -9,7 +9,7 @@ builder.Services.AddControllers();
 
 // Config is read lazily (inside callbacks) so test overrides applied at Build() are honoured.
 builder.Services.AddDbContext<AppDbContext>((sp, o) =>
-    o.UseSqlServer(sp.GetRequiredService<IConfiguration>().GetConnectionString("Default")
+    o.UseMySQL(sp.GetRequiredService<IConfiguration>().GetConnectionString("Default")
         ?? throw new InvalidOperationException("ConnectionStrings:Default is not set.")));
 
 builder.Services.AddIdentityCore<AppUser>(o =>
