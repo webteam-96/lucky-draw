@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="LuckyDraw.Api.Tests/LuckyDraw.Api.Tests.csproj" />
+  <Project Path="LuckyDraw.Api/LuckyDraw.Api.csproj" />
+</Solution>
