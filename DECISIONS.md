@@ -10,3 +10,4 @@
 - 2026-12-07 — Replacing the list is refused once any draw exists (simpler and safer than re-matching past winners).
 - 2026-12-07 — Reel: own rAF loop with ease-out-cubic, no GSAP. Sounds synthesised with Web Audio (no audio files to license or load). Confetti via canvas-confetti.
 - 2026-12-07 — Reel position in row units (calc with var(--row)) so a resize mid-event keeps the winner centred. Names wrap (2 lines, 3 on phones; names over 40 characters step down a size) — a winner's name is never cut off.
+- 2026-12-07 — Draw screen redesigned after user feedback ("looks very bad"). Two directions, switchable live on the draw screen: Spotlight (gala stage: soft beams, Bodoni Moda gold-foil name, turning rays on reveal) and Board (split-flap departures board). User to pick one; the other gets deleted. Winners list moved to a drawer, so the stage stays clean. Old flat gold-ticket reel removed.

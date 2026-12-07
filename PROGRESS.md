@@ -8,7 +8,10 @@
 
 - [x] Draw slice: events, Excel import with preview, server-side fair draw, reel draw screen. Verified: `dotnet test` 22/22 ✅ · real RID 3170 file → 1,437 rows, 1,408 names, 6 refunded + 23 duplicates skipped ✅ · 6 spins, no repeats, Mark absent works ✅ · reel 60 fps at 1920×1080 ✅ · all 1,404 remaining names and IDs fit in full at 1920/1366/390 ✅ · winner stays centred after resize ✅ · 0 console errors ✅
 
+- [x] Draw screen redesign: Spotlight + Board styles. Verified at 1920/1366/390: 60 fps (Spotlight) / 59 fps (Board), no sideways scroll, 0 console errors, all 1,403 remaining names fit in full in both styles
+
 ## Next
+- User picks Spotlight or Board → delete the other
 - M2 Users + district assignment CRUD (Super Admin); deactivation with SecurityStamp
 - Prizes (named, quantity), batch draws, Void (Super Admin), CSV import, exports, live link (SignalR)
 
