@@ -12,7 +12,10 @@
 
 - [x] Gift box style on the event banner. Verified at 1920 and 390: 60 fps, 0 console errors, no sideways scroll, all remaining names fit the brass plate at 1920/1366/390
 
+- [x] Live: rid3170-dlts.rotaryindia.org on Plesk/IIS + MySQL. Verified 2026-12-08: API 204, District Admin sign-in/out in Chrome, event visible, 0 console errors, no sideways scroll at 1440/390
+
 ## Next
+- Run the backend test suite against a local MySQL (needs a MySQL server on the dev PC)
 - User picks a style (Gift box / Spotlight / Board) → delete the others
 - Per-event backdrop upload (the UZVADD banner is hard-wired in the Gift box style)
 - M2 Users + district assignment CRUD (Super Admin); deactivation with SecurityStamp
