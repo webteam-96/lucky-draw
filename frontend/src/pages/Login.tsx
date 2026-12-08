@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
-import { Navigate, useNavigate } from 'react-router'
+import { Navigate, useLocation, useNavigate } from 'react-router'
 import { ApiError, api } from '../api'
 import { useMe } from '../useMe'
 
@@ -17,8 +17,11 @@ export default function Login() {
   const navigate = useNavigate()
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  // Back to the page that sent us here; only same-site paths ("/x", never "//other.site").
+  const from = (useLocation().state as { from?: string } | null)?.from
+  const next = from?.startsWith('/') && !from.startsWith('//') ? from : '/'
 
-  if (me.data) return <Navigate to="/" replace />
+  if (me.data) return <Navigate to={next} replace />
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -28,7 +31,7 @@ export default function Login() {
     try {
       const user = await api.login(String(form.get('email')), String(form.get('password')))
       qc.setQueryData(['me'], user)
-      navigate('/', { replace: true })
+      navigate(next, { replace: true })
     } catch (err) {
       setError(messageFor(err))
     } finally {

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Navigate } from 'react-router'
+import { Navigate, useLocation } from 'react-router'
 import { useMe } from './useMe'
 
 export function Centered({ children }: { children: ReactNode }) {
@@ -8,6 +8,7 @@ export function Centered({ children }: { children: ReactNode }) {
 
 export function RequireAuth({ children }: { children: ReactNode }) {
   const me = useMe()
+  const location = useLocation()
   if (me.isPending) return <Centered><p className="text-lg">Checking your sign-in…</p></Centered>
   if (me.isError)
     return (
@@ -18,6 +19,7 @@ export function RequireAuth({ children }: { children: ReactNode }) {
         </div>
       </Centered>
     )
-  if (!me.data) return <Navigate to="/login" replace />
+  // Remember the page, so sign-in brings you back to it (e.g. a shared draw link).
+  if (!me.data) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />
   return children
 }
