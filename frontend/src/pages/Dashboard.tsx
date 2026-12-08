@@ -54,6 +54,11 @@ function Events({ district, canCreate }: { district: District; canCreate: boolea
               </Link>
             )}
             {ev.participants > 0 && <CopyLink path={`/draw/${ev.id}/${ev.drawKey}`} className={`${linkBtn} cursor-pointer border-2 border-navy/30 text-navy hover:border-navy`} />}
+            {ev.participants > 0 && (
+              <Link to={`/events/${ev.id}/winners`} className={`${linkBtn} border-2 border-navy/30 text-navy hover:border-navy`}>
+                Winners ({(ev.participants - ev.remaining).toLocaleString()})
+              </Link>
+            )}
           </div>
         </div>
       ))}

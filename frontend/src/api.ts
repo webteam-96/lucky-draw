@@ -60,6 +60,7 @@ export const api = {
   pool: (eventId: number, key?: string) => request<Entry[]>(`/api/events/${eventId}/pool${q(key)}`),
   winners: (eventId: number, key?: string) => request<WinnerRow[]>(`/api/events/${eventId}/winners${q(key)}`),
   spin: (eventId: number, key?: string) => request<Winner>(`/api/events/${eventId}/draws${q(key)}`, { method: 'POST' }),
+  clearWinners: (eventId: number) => request<void>(`/api/events/${eventId}/draws`, { method: 'DELETE' }),
   markAbsent: (drawId: number) => request<void>(`/api/draws/${drawId}/absent`, { method: 'POST' }),
 }
 

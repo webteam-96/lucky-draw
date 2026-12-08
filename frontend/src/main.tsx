@@ -9,6 +9,7 @@ import Dashboard from './pages/Dashboard'
 import Draw from './pages/Draw'
 import Login from './pages/Login'
 import Upload from './pages/Upload'
+import Winners from './pages/Winners'
 
 const queryClient = new QueryClient({
   // A session that expires mid-use (401 on any call) sends the user back to sign-in.
@@ -30,6 +31,7 @@ createRoot(document.getElementById('root')!).render(
           <Route path="/" element={<RequireAuth><Dashboard /></RequireAuth>} />
           <Route path="/events/:id/upload" element={<RequireAuth><Upload /></RequireAuth>} />
           <Route path="/events/:id/draw" element={<RequireAuth><Draw /></RequireAuth>} />
+          <Route path="/events/:id/winners" element={<RequireAuth><Winners /></RequireAuth>} />
           <Route path="/draw/:id/:key" element={<Draw />} /> {/* public: the secret key is the permission */}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

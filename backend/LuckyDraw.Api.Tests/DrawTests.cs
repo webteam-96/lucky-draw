@@ -134,4 +134,18 @@ public class DrawTests(ApiFactory f) : IClassFixture<ApiFactory>
         var drawId = (await w.Content.ReadFromJsonAsync<Winner>())!.DrawId;
         Assert.Equal(HttpStatusCode.Unauthorized, (await guest.PostAsync($"/api/draws/{drawId}/absent?key={key}", null)).StatusCode);
     }
+
+    [Fact]
+    public async Task Clearing_winners_puts_everyone_back_and_unlocks_the_list()
+    {
+        var (c, ev) = await NewEvent();
+        await Upload(c, ev, Xlsx.People(3), dryRun: false);
+        await c.PostAsync($"/api/events/{ev}/draws", null);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await f.NewClient().DeleteAsync($"/api/events/{ev}/draws")).StatusCode);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await c.DeleteAsync($"/api/events/{ev}/draws")).StatusCode);
+        Assert.Empty((await c.GetFromJsonAsync<List<WinnerRow>>($"/api/events/{ev}/winners"))!);
+        Assert.Equal(3, (await c.GetFromJsonAsync<EventDto>($"/api/events/{ev}"))!.Remaining);
+        Assert.Equal(HttpStatusCode.OK, (await Upload(c, ev, Xlsx.People(2), dryRun: false)).StatusCode);
+    }
 }

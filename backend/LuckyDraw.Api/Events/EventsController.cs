@@ -155,6 +155,16 @@ public class EventsController(AppDbContext db, IConfiguration cfg) : ControllerB
         return StatusCode(503, new { error = "The draw is busy. Try again." });
     }
 
+    /// Clear the winner list: everyone is back in the draw, and the name list can be replaced again.
+    /// ponytail: deletes the draws, so test spins leave no trace; keep them as Void instead if an audit trail is ever required.
+    [HttpDelete("api/events/{id:int}/draws")]
+    public async Task<IActionResult> ClearWinners(int id)
+    {
+        if (!await MyEvents().AnyAsync(e => e.Id == id)) return NotFound();
+        await db.Draws.Where(d => d.EventId == id).ExecuteDeleteAsync();
+        return NoContent();
+    }
+
     /// The winner wasn't there to collect. They stay out of the pool; the next spin draws someone else.
     [HttpPost("api/draws/{drawId:int}/absent")]
     public async Task<IActionResult> Absent(int drawId)

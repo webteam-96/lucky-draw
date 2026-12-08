@@ -41,12 +41,19 @@ export default function Upload() {
         <>
           <h1 className="mt-4 font-display text-5xl font-black text-navy">{ev.name}</h1>
           <p className="mt-1 text-lg text-ink/75">District {ev.districtCode}. Upload the registration report to load the names for the draw.</p>
+          <p className="mt-2 text-ink/75">
+            The sheet needs a <strong>Name</strong> column. <strong>Mobile</strong> is optional (it removes duplicate registrations), and so is{' '}
+            <strong>ID</strong> (otherwise names are numbered 0001, 0002…).{' '}
+            <a href="/sample-names.xlsx" download className="font-bold text-navy underline underline-offset-4">Download a sample file</a>
+          </p>
 
           {drawsStarted ? (
             <div className="mt-8 rounded-xl bg-white p-6">
               <p className="text-lg font-bold">Draws have started, so this list is locked</p>
               <p className="mt-1 text-ink/75">
                 {ev.participants.toLocaleString()} names are loaded and {(ev.participants - ev.remaining).toLocaleString()} have been drawn.
+                To upload a new list, first clear the winner list on the{' '}
+                <Link to={`/events/${ev.id}/winners`} className="font-bold text-navy underline underline-offset-4">Winners page</Link>.
               </p>
               <Link to={`/events/${ev.id}/draw`} className="btn-gold mt-4">Open the draw</Link>
             </div>
@@ -73,7 +80,6 @@ export default function Upload() {
                 <span className="text-ink/70">Excel (.xlsx), up to 10 MB. You can also drop the file here.</span>
                 <input type="file" accept=".xlsx" className="sr-only" onChange={(e) => { choose(e.target.files?.[0]); e.target.value = '' }} />
               </label>
-
               {preview.isPending && <p className="mt-6 text-lg">Reading the file…</p>}
               {preview.isError && <p role="alert" className="mt-6 rounded-lg bg-white px-4 py-3 font-bold text-[#8a1c1c]">{preview.error.message}</p>}
             </>
