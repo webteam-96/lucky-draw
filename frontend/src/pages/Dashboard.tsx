@@ -53,6 +53,7 @@ function Events({ district, canCreate }: { district: District; canCreate: boolea
                 Open draw
               </Link>
             )}
+            {ev.participants > 0 && <CopyLink path={`/draw/${ev.id}/${ev.drawKey}`} className={`${linkBtn} cursor-pointer border-2 border-navy/30 text-navy hover:border-navy`} />}
           </div>
         </div>
       ))}
@@ -121,5 +122,19 @@ export default function Dashboard() {
         )}
       </div>
     </Shell>
+  )
+}
+
+/** The public draw link: whoever has it can run the draw without signing in. */
+function CopyLink({ path, className }: { path: string; className: string }) {
+  const [copied, setCopied] = useState(false)
+  const url = location.origin + path
+  return (
+    <button
+      className={className} title={url}
+      onClick={() => navigator.clipboard.writeText(url).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000) })}
+    >
+      {copied ? 'Link copied' : 'Copy draw link'}
+    </button>
   )
 }

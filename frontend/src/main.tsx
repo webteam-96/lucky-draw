@@ -17,7 +17,8 @@ const queryClient = new QueryClient({
       if (e instanceof ApiError && e.status === 401) queryClient.setQueryData(['me'], null)
     },
   }),
-  defaultOptions: { queries: { refetchOnWindowFocus: false } },
+  // A 4xx won't change on retry (wrong link, no access), so only network and server errors are retried.
+  defaultOptions: { queries: { refetchOnWindowFocus: false, retry: (n, e) => n < 3 && !(e instanceof ApiError && e.status >= 400 && e.status < 500) } },
 })
 
 createRoot(document.getElementById('root')!).render(
@@ -29,6 +30,7 @@ createRoot(document.getElementById('root')!).render(
           <Route path="/" element={<RequireAuth><Dashboard /></RequireAuth>} />
           <Route path="/events/:id/upload" element={<RequireAuth><Upload /></RequireAuth>} />
           <Route path="/events/:id/draw" element={<RequireAuth><Draw /></RequireAuth>} />
+          <Route path="/draw/:id/:key" element={<Draw />} /> {/* public: the secret key is the permission */}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>

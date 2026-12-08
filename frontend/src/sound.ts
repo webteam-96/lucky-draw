@@ -31,22 +31,6 @@ export function fanfare() {
 }
 
 /** The clatter of split-flap letters: a short burst of filtered noise. */
-export function clack() {
-  const c = ac()
-  const len = Math.floor(c.sampleRate * 0.025)
-  const buf = c.createBuffer(1, len, c.sampleRate)
-  const data = buf.getChannelData(0)
-  for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len) ** 3
-  const src = c.createBufferSource()
-  const band = c.createBiquadFilter()
-  const g = c.createGain()
-  src.buffer = buf
-  band.type = 'bandpass'
-  band.frequency.value = 2400
-  g.gain.value = 0.5
-  src.connect(band).connect(g).connect(c.destination)
-  src.start()
-}
 
 /** Lid popping off. */
 export function pop() {

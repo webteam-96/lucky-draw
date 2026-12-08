@@ -7,7 +7,7 @@ namespace LuckyDraw.Api.Tests;
 public class DrawTests(ApiFactory f) : IClassFixture<ApiFactory>
 {
     record District(int Id, string Code, string Name);
-    record EventDto(int Id, string Name, int Participants, int Remaining);
+    record EventDto(int Id, string Name, int Participants, int Remaining, string DrawKey);
     record Preview(int RowsRead, int Entries, List<Entry> Sample, List<Skip> Skipped, bool Saved);
     record Entry(string DisplayId, string Name);
     record Skip(int Row, string Name, string Reason);
@@ -112,5 +112,26 @@ public class DrawTests(ApiFactory f) : IClassFixture<ApiFactory>
     {
         var (_, ev) = await NewEvent();
         Assert.Equal(HttpStatusCode.Unauthorized, (await f.NewClient().PostAsync($"/api/events/{ev}/draws", null)).StatusCode);
+    }
+
+    [Fact]
+    public async Task The_draw_link_lets_anyone_draw_but_nothing_else()
+    {
+        var (c, ev) = await NewEvent();
+        await Upload(c, ev, Xlsx.People(3), dryRun: false);
+        var key = (await c.GetFromJsonAsync<EventDto>($"/api/events/{ev}"))!.DrawKey;
+        var guest = f.NewClient();
+
+        Assert.Equal(3, (await guest.GetFromJsonAsync<EventDto>($"/api/events/{ev}?key={key}"))!.Remaining);
+        Assert.Equal(3, (await guest.GetFromJsonAsync<List<Entry>>($"/api/events/{ev}/pool?key={key}"))!.Count);
+        var w = await guest.PostAsync($"/api/events/{ev}/draws?key={key}", null);
+        Assert.Equal(HttpStatusCode.OK, w.StatusCode);
+        Assert.Equal(2, (await c.GetFromJsonAsync<EventDto>($"/api/events/{ev}"))!.Remaining);
+
+        Assert.Equal(HttpStatusCode.NotFound, (await guest.PostAsync($"/api/events/{ev}/draws?key={(key[0] == '0' ? '1' : '0')}{key[1..]}", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await guest.PostAsync($"/api/events/{ev + 1}/draws?key={key}", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await guest.GetAsync($"/api/events/{ev}/winners?key={key}")).StatusCode);
+        var drawId = (await w.Content.ReadFromJsonAsync<Winner>())!.DrawId;
+        Assert.Equal(HttpStatusCode.Unauthorized, (await guest.PostAsync($"/api/draws/{drawId}/absent?key={key}", null)).StatusCode);
     }
 }

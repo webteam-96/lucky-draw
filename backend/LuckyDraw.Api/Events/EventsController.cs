@@ -10,10 +10,10 @@ namespace LuckyDraw.Api.Events;
 
 [ApiController]
 [Authorize]
-public class EventsController(AppDbContext db) : ControllerBase
+public class EventsController(AppDbContext db, IConfiguration cfg) : ControllerBase
 {
     public record CreateEvent(int DistrictId, [System.ComponentModel.DataAnnotations.Required, System.ComponentModel.DataAnnotations.MaxLength(200)] string Name);
-    public record EventDto(int Id, int DistrictId, string DistrictCode, string Name, int Participants, int Remaining);
+    public record EventDto(int Id, int DistrictId, string DistrictCode, string Name, int Participants, int Remaining, string? DrawKey = null);
     public record Entry(string DisplayId, string Name);
     public record ImportResponse(int RowsRead, int Entries, List<Entry> Sample, List<ImportSkip> Skipped, bool Saved);
     public record WinnerDto(int DrawId, string DisplayId, string Name, int PoolSize);
@@ -28,17 +28,37 @@ public class EventsController(AppDbContext db) : ControllerBase
         ? db.Events
         : db.Events.Where(e => db.UserDistricts.Any(x => x.DistrictId == e.DistrictId && x.UserId == UserId));
 
+    /// The secret in a public draw link (/draw/{id}/{key}): anyone holding it may run that event's draw, without signing in.
+    /// ponytail: derived from the DB connection string (secret, stable), so no new column or setting. Changing the DB
+    /// password changes every link; set Draw:LinkSecret to pin them, or store a per-event key if links must be revocable.
+    string DrawKey(int eventId) => Convert.ToHexString(HMACSHA256.HashData(
+        Encoding.UTF8.GetBytes(cfg["Draw:LinkSecret"] ?? cfg.GetConnectionString("Default")!),
+        Encoding.UTF8.GetBytes($"draw:{eventId}")))[..32].ToLowerInvariant();
+
+    /// Null when the caller may run this event's draw: a valid link key, or a signed-in admin of its district.
+    async Task<IActionResult?> DenyDraw(int id, string? key)
+    {
+        if (key is not null)
+            return CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(key), Encoding.UTF8.GetBytes(DrawKey(id)))
+                && await db.Events.AnyAsync(e => e.Id == id) ? null : NotFound();
+        if (User.Identity?.IsAuthenticated != true) return Unauthorized();
+        return await MyEvents().AnyAsync(e => e.Id == id) ? null : NotFound();
+    }
+
+    async Task<List<EventDto>> Load(IQueryable<Event> q) =>
+        (await Project(q).ToListAsync()).Select(d => d with { DrawKey = DrawKey(d.Id) }).ToList();
+
     IQueryable<Participant> Eligible(int eventId) =>
         db.Participants.Where(p => p.EventId == eventId
             && !db.Draws.Any(d => d.ParticipantId == p.Id && d.Status != DrawStatus.Void));
 
     [HttpGet("api/districts/{districtId:int}/events")]
     public async Task<List<EventDto>> ForDistrict(int districtId) =>
-        await Project(MyEvents().Where(e => e.DistrictId == districtId).OrderByDescending(e => e.CreatedAt)).ToListAsync();
+        await Load(MyEvents().Where(e => e.DistrictId == districtId).OrderByDescending(e => e.CreatedAt));
 
-    [HttpGet("api/events/{id:int}")]
-    public async Task<IActionResult> Get(int id) =>
-        await Project(MyEvents().Where(e => e.Id == id)).SingleOrDefaultAsync() is { } dto ? Ok(dto) : NotFound();
+    [HttpGet("api/events/{id:int}"), AllowAnonymous]
+    public async Task<IActionResult> Get(int id, [FromQuery] string? key) =>
+        await DenyDraw(id, key) ?? Ok((await Load(db.Events.Where(e => e.Id == id))).Single());
 
     [HttpPost("api/events")]
     [Authorize(Roles = Roles.SuperAdmin)]
@@ -48,7 +68,7 @@ public class EventsController(AppDbContext db) : ControllerBase
         var ev = new Event { DistrictId = req.DistrictId, Name = req.Name.Trim() };
         db.Events.Add(ev);
         await db.SaveChangesAsync();
-        return CreatedAtAction(nameof(Get), new { id = ev.Id }, await Project(db.Events.Where(e => e.Id == ev.Id)).SingleAsync());
+        return CreatedAtAction(nameof(Get), new { id = ev.Id }, (await Load(db.Events.Where(e => e.Id == ev.Id))).Single());
     }
 
     /// dryRun=true: read and report only. dryRun=false: replace the event's list with the file.
@@ -83,10 +103,10 @@ public class EventsController(AppDbContext db) : ControllerBase
     }
 
     /// Names still in the draw: what the reel animates through. ID and name only.
-    [HttpGet("api/events/{id:int}/pool")]
-    public async Task<IActionResult> Pool(int id)
+    [HttpGet("api/events/{id:int}/pool"), AllowAnonymous]
+    public async Task<IActionResult> Pool(int id, [FromQuery] string? key)
     {
-        if (!await MyEvents().AnyAsync(e => e.Id == id)) return NotFound();
+        if (await DenyDraw(id, key) is { } no) return no;
         return Ok(await Eligible(id).OrderBy(p => p.Id).Select(p => new Entry(p.DisplayId, p.Name)).ToListAsync());
     }
 
@@ -103,10 +123,10 @@ public class EventsController(AppDbContext db) : ControllerBase
 
     /// The server picks the winner with a cryptographic RNG before any animation runs, and records it
     /// at once. There is deliberately no way to choose or influence the winner (PRD FR-27/28).
-    [HttpPost("api/events/{id:int}/draws")]
-    public async Task<IActionResult> Spin(int id)
+    [HttpPost("api/events/{id:int}/draws"), AllowAnonymous]
+    public async Task<IActionResult> Spin(int id, [FromQuery] string? key)
     {
-        if (!await MyEvents().AnyAsync(e => e.Id == id)) return NotFound();
+        if (await DenyDraw(id, key) is { } no) return no;
 
         for (var attempt = 0; attempt < 3; attempt++)
         {
@@ -116,7 +136,7 @@ public class EventsController(AppDbContext db) : ControllerBase
             var winnerId = pool[RandomNumberGenerator.GetInt32(pool.Count)];
             var draw = new Draw
             {
-                EventId = id, ParticipantId = winnerId, OperatorId = UserId, PoolSize = pool.Count,
+                EventId = id, ParticipantId = winnerId, OperatorId = key is null ? UserId : 0 /* 0 = public link */, PoolSize = pool.Count,
                 PoolHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(string.Join(',', pool)))),
             };
             db.Draws.Add(draw);

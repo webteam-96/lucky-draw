@@ -2,19 +2,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import confetti from 'canvas-confetti'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
-import { api, type Winner } from '../api'
-import { clack, fanfare, tick, unlockAudio } from '../sound'
-import { Board } from '../stages/Board'
+import { ApiError, api, type Winner } from '../api'
+import { fanfare, tick, unlockAudio } from '../sound'
 import { Gift } from '../stages/Gift'
-import { Spotlight } from '../stages/Spotlight'
 import type { Phase, StageHandle } from '../stages/types'
-
-type Style = 'gift' | 'spotlight' | 'board'
-const STYLES: { id: Style; label: string }[] = [
-  { id: 'gift', label: 'Gift box' },
-  { id: 'spotlight', label: 'Spotlight' },
-  { id: 'board', label: 'Board' },
-]
 
 function celebrate() {
   const colors = ['#F7A81B', '#FFE39A', '#FFFFFF', '#E8B04B']
@@ -25,17 +16,17 @@ function celebrate() {
 }
 
 export default function Draw() {
-  const eventId = Number(useParams().id)
+  const params = useParams()
+  const eventId = Number(params.id)
+  const key = params.key // set on the public link: anyone may draw, but the winners list and "absent" stay with admins
   const qc = useQueryClient()
-  const event = useQuery({ queryKey: ['event', eventId], queryFn: () => api.event(eventId) })
-  const pool = useQuery({ queryKey: ['pool', eventId], queryFn: () => api.pool(eventId) })
-  const winners = useQuery({ queryKey: ['winners', eventId], queryFn: () => api.winners(eventId) })
+  const event = useQuery({ queryKey: ['event', eventId], queryFn: () => api.event(eventId, key) })
+  const pool = useQuery({ queryKey: ['pool', eventId], queryFn: () => api.pool(eventId, key) })
+  const winners = useQuery({ queryKey: ['winners', eventId], queryFn: () => api.winners(eventId), enabled: !key })
 
-  const [style, setStyle] = useState<Style>(() => (localStorage.getItem('ld.style') as Style) || 'gift')
   const [phase, setPhase] = useState<Phase>('idle')
   const [winner, setWinner] = useState<Winner | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [muted, setMuted] = useState(() => localStorage.getItem('ld.muted') === '1')
   const [drawerOpen, setDrawerOpen] = useState(false)
   const stage = useRef<StageHandle>(null)
 
@@ -48,11 +39,11 @@ export default function Draw() {
     if (phase === 'spinning' || !stage.current || !pool.data) return
     setError(null)
     setPhase('spinning')
-    if (!muted) unlockAudio()
+    unlockAudio()
 
     let w: Winner
     try {
-      w = await api.spin(eventId) // the server decides; the animation only shows it
+      w = await api.spin(eventId, key) // the server decides; the animation only shows it
     } catch (e) {
       setError(e instanceof Error ? e.message : 'The draw failed. Try again.')
       setPhase(winner ? 'landed' : 'idle')
@@ -61,16 +52,11 @@ export default function Draw() {
 
     absent.reset()
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
-    const sound = style === 'board' ? clack : tick
-    await stage.current.run(w, pool.data.filter((p) => p.displayId !== w.displayId), {
-      reduced,
-      muted,
-      onTick: () => !muted && sound(),
-    })
+    await stage.current.run(w, pool.data.filter((p) => p.displayId !== w.displayId), { reduced, muted: false, onTick: tick })
 
     setWinner(w)
     setPhase('landed')
-    if (!muted) fanfare()
+    fanfare()
     celebrate()
     qc.invalidateQueries({ queryKey: ['pool', eventId] })
     qc.invalidateQueries({ queryKey: ['winners', eventId] })
@@ -94,17 +80,6 @@ export default function Draw() {
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
-  function chooseStyle(s: Style) {
-    if (phase === 'spinning') return
-    localStorage.setItem('ld.style', s)
-    setStyle(s)
-    setPhase('idle')
-    setWinner(null)
-  }
-  function toggleMute() {
-    localStorage.setItem('ld.muted', muted ? '0' : '1')
-    setMuted(!muted)
-  }
   function toggleFullscreen() {
     if (document.fullscreenElement) void document.exitFullscreen()
     else void document.documentElement.requestFullscreen()
@@ -114,7 +89,6 @@ export default function Draw() {
   const remaining = ev?.remaining ?? 0
   const everyoneDrawn = !!ev && remaining === 0 && phase !== 'spinning'
   const isAbsent = !!winner && (absent.isSuccess || winners.data?.find((r) => r.drawId === winner.drawId)?.status === 'Absent')
-  const Stage = style === 'board' ? Board : style === 'spotlight' ? Spotlight : Gift
   const ghost =
     'inline-flex h-10 cursor-pointer items-center rounded-full px-4 text-sm font-bold text-white/80 ring-1 ring-white/20 hover:text-white hover:ring-white/60 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-gold'
 
@@ -122,15 +96,19 @@ export default function Draw() {
     return (
       <div className="grid min-h-dvh place-items-center bg-[#070b1f] p-6 text-center text-white">
         <div className="space-y-4">
-          <p className="text-xl">{event.error.message}</p>
-          <Link to="/" className="btn-gold">Back to districts</Link>
+          <p className="text-xl">
+            {key && event.error instanceof ApiError && event.error.status === 404
+              ? "This draw link isn't valid. Ask the organiser for the current link."
+              : event.error.message}
+          </p>
+          {!key && <Link to="/" className="btn-gold">Back to districts</Link>}
         </div>
       </div>
     )
 
   return (
     <div className="relative h-dvh min-h-[560px] overflow-hidden bg-[#070b1f] text-white">
-      <Stage key={style} ref={stage} phase={phase} winner={winner} absent={isAbsent} />
+      <Gift ref={stage} phase={phase} winner={winner} absent={isAbsent} />
 
       <header className="absolute inset-x-0 top-0 z-10 flex flex-wrap items-start justify-between gap-3 px-5 py-4 lg:px-8">
         <div className="min-w-0">
@@ -138,20 +116,8 @@ export default function Draw() {
           {ev && <p className="text-sm text-white/60"><span className="tabular-nums">{remaining.toLocaleString()}</span> of {ev.participants.toLocaleString()} still in the draw</p>}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex rounded-full p-1 ring-1 ring-white/20" role="radiogroup" aria-label="Draw style">
-            {STYLES.map((s) => (
-              <button
-                key={s.id} role="radio" aria-checked={style === s.id} disabled={phase === 'spinning'} onClick={() => chooseStyle(s.id)}
-                className={`h-8 cursor-pointer rounded-full px-3 text-sm font-bold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-gold disabled:cursor-not-allowed ${style === s.id ? 'bg-white text-[#070b1f]' : 'text-white/75 hover:text-white'}`}
-              >
-                {s.label}
-              </button>
-            ))}
-          </div>
-          <button className={ghost} onClick={() => setDrawerOpen(true)}>Winners ({winners.data?.length ?? 0})</button>
-          <button className={ghost} onClick={toggleMute} aria-pressed={!muted}>{muted ? 'Sound off' : 'Sound on'}</button>
+          {!key && <button className={ghost} onClick={() => setDrawerOpen(true)}>Winners ({winners.data?.length ?? 0})</button>}
           <button className={`${ghost} max-sm:hidden`} onClick={toggleFullscreen}>Full screen</button>
-          <Link className={ghost} to="/">Exit</Link>
         </div>
       </header>
 
@@ -167,7 +133,7 @@ export default function Draw() {
               {phase === 'spinning' ? 'Drawing…' : phase === 'landed' ? 'Draw next' : 'Draw a winner'}
             </button>
           )}
-          {phase === 'landed' && winner && !isAbsent && (
+          {!key && phase === 'landed' && winner && !isAbsent && (
             <button className={`${ghost} h-14! px-6! text-base!`} disabled={absent.isPending} onClick={() => absent.mutate(winner.drawId)}>
               Mark absent
             </button>

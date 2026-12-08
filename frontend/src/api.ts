@@ -9,7 +9,7 @@ export class ApiError extends Error {
 export type Role = 'SuperAdmin' | 'DistrictAdmin'
 export type Me = { id: number; name: string; email: string; role: Role }
 export type District = { id: number; code: string; name: string }
-export type EventInfo = { id: number; districtId: number; districtCode: string; name: string; participants: number; remaining: number }
+export type EventInfo = { id: number; districtId: number; districtCode: string; name: string; participants: number; remaining: number; drawKey: string }
 export type Entry = { displayId: string; name: string }
 export type ImportSkip = { row: number; name: string; reason: string }
 export type ImportResult = { rowsRead: number; entries: number; sample: Entry[]; skipped: ImportSkip[]; saved: boolean }
@@ -40,6 +40,8 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return res.status === 204 ? (undefined as T) : res.json()
 }
 
+const q = (key?: string) => (key ? `?key=${encodeURIComponent(key)}` : '')
+
 export const api = {
   me: () => request<Me | undefined>('/api/auth/me'), // undefined = signed out (204)
   login: (email: string, password: string) =>
@@ -47,7 +49,7 @@ export const api = {
   logout: () => request<void>('/api/auth/logout', { method: 'POST' }),
   districts: () => request<District[]>('/api/districts'),
   events: (districtId: number) => request<EventInfo[]>(`/api/districts/${districtId}/events`),
-  event: (id: number) => request<EventInfo>(`/api/events/${id}`),
+  event: (id: number, key?: string) => request<EventInfo>(`/api/events/${id}${q(key)}`),
   createEvent: (districtId: number, name: string) =>
     request<EventInfo>('/api/events', { method: 'POST', body: JSON.stringify({ districtId, name }) }),
   importFile: (eventId: number, file: File, dryRun: boolean) => {
@@ -55,9 +57,9 @@ export const api = {
     body.append('file', file)
     return request<ImportResult>(`/api/events/${eventId}/participants?dryRun=${dryRun}`, { method: 'POST', body })
   },
-  pool: (eventId: number) => request<Entry[]>(`/api/events/${eventId}/pool`),
+  pool: (eventId: number, key?: string) => request<Entry[]>(`/api/events/${eventId}/pool${q(key)}`),
   winners: (eventId: number) => request<WinnerRow[]>(`/api/events/${eventId}/winners`),
-  spin: (eventId: number) => request<Winner>(`/api/events/${eventId}/draws`, { method: 'POST' }),
+  spin: (eventId: number, key?: string) => request<Winner>(`/api/events/${eventId}/draws${q(key)}`, { method: 'POST' }),
   markAbsent: (drawId: number) => request<void>(`/api/draws/${drawId}/absent`, { method: 'POST' }),
 }
 
