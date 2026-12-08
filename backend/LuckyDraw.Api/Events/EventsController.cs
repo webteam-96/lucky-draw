@@ -110,10 +110,10 @@ public class EventsController(AppDbContext db, IConfiguration cfg) : ControllerB
         return Ok(await Eligible(id).OrderBy(p => p.Id).Select(p => new Entry(p.DisplayId, p.Name)).ToListAsync());
     }
 
-    [HttpGet("api/events/{id:int}/winners")]
-    public async Task<IActionResult> Winners(int id)
+    [HttpGet("api/events/{id:int}/winners"), AllowAnonymous]
+    public async Task<IActionResult> Winners(int id, [FromQuery] string? key)
     {
-        if (!await MyEvents().AnyAsync(e => e.Id == id)) return NotFound();
+        if (await DenyDraw(id, key) is { } no) return no;
         return Ok(await (from d in db.Draws
                          join p in db.Participants on d.ParticipantId equals p.Id
                          where d.EventId == id && d.Status != DrawStatus.Void

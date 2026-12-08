@@ -58,7 +58,7 @@ export const api = {
     return request<ImportResult>(`/api/events/${eventId}/participants?dryRun=${dryRun}`, { method: 'POST', body })
   },
   pool: (eventId: number, key?: string) => request<Entry[]>(`/api/events/${eventId}/pool${q(key)}`),
-  winners: (eventId: number) => request<WinnerRow[]>(`/api/events/${eventId}/winners`),
+  winners: (eventId: number, key?: string) => request<WinnerRow[]>(`/api/events/${eventId}/winners${q(key)}`),
   spin: (eventId: number, key?: string) => request<Winner>(`/api/events/${eventId}/draws${q(key)}`, { method: 'POST' }),
   markAbsent: (drawId: number) => request<void>(`/api/draws/${drawId}/absent`, { method: 'POST' }),
 }

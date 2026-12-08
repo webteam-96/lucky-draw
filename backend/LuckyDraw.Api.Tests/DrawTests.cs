@@ -115,7 +115,7 @@ public class DrawTests(ApiFactory f) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task The_draw_link_lets_anyone_draw_but_nothing_else()
+    public async Task The_draw_link_lets_anyone_draw_and_see_winners_but_not_mark_absent()
     {
         var (c, ev) = await NewEvent();
         await Upload(c, ev, Xlsx.People(3), dryRun: false);
@@ -130,7 +130,7 @@ public class DrawTests(ApiFactory f) : IClassFixture<ApiFactory>
 
         Assert.Equal(HttpStatusCode.NotFound, (await guest.PostAsync($"/api/events/{ev}/draws?key={(key[0] == '0' ? '1' : '0')}{key[1..]}", null)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await guest.PostAsync($"/api/events/{ev + 1}/draws?key={key}", null)).StatusCode);
-        Assert.Equal(HttpStatusCode.Unauthorized, (await guest.GetAsync($"/api/events/{ev}/winners?key={key}")).StatusCode);
+        Assert.Single((await guest.GetFromJsonAsync<List<WinnerRow>>($"/api/events/{ev}/winners?key={key}"))!);
         var drawId = (await w.Content.ReadFromJsonAsync<Winner>())!.DrawId;
         Assert.Equal(HttpStatusCode.Unauthorized, (await guest.PostAsync($"/api/draws/{drawId}/absent?key={key}", null)).StatusCode);
     }

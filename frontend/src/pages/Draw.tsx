@@ -18,11 +18,11 @@ function celebrate() {
 export default function Draw() {
   const params = useParams()
   const eventId = Number(params.id)
-  const key = params.key // set on the public link: anyone may draw, but the winners list and "absent" stay with admins
+  const key = params.key // set on the public link: anyone may draw and see the winners; "absent" stays with admins
   const qc = useQueryClient()
   const event = useQuery({ queryKey: ['event', eventId], queryFn: () => api.event(eventId, key) })
   const pool = useQuery({ queryKey: ['pool', eventId], queryFn: () => api.pool(eventId, key) })
-  const winners = useQuery({ queryKey: ['winners', eventId], queryFn: () => api.winners(eventId), enabled: !key })
+  const winners = useQuery({ queryKey: ['winners', eventId], queryFn: () => api.winners(eventId, key) })
 
   const [phase, setPhase] = useState<Phase>('idle')
   const [winner, setWinner] = useState<Winner | null>(null)
@@ -116,7 +116,7 @@ export default function Draw() {
           {ev && <p className="text-sm text-white/60"><span className="tabular-nums">{remaining.toLocaleString()}</span> of {ev.participants.toLocaleString()} still in the draw</p>}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {!key && <button className={ghost} onClick={() => setDrawerOpen(true)}>Winners ({winners.data?.length ?? 0})</button>}
+          <button className={ghost} onClick={() => setDrawerOpen(true)}>Winners ({winners.data?.length ?? 0})</button>
           <button className={`${ghost} max-sm:hidden`} onClick={toggleFullscreen}>Full screen</button>
         </div>
       </header>
